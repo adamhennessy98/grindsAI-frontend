@@ -170,6 +170,13 @@ export async function proxy(request: NextRequest) {
     }
   }
 
+  // Preferences and learner style are part of pre-payment account setup.
+  if (user && pathname.startsWith("/api/learning/") &&
+      !["/api/learning/prefs", "/api/learning/learner-style"].includes(pathname.replace(/\/$/, ""))) {
+    const access = await getSubscriptionAccess(supabase, user.id, user.email);
+    if (!access.ok) return NextResponse.json({ error: access.message }, { status: access.status });
+  }
+
   if (user) {
     applyOnboardingCookie(supabaseResponse, onboardingComplete);
   }

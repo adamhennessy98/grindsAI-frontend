@@ -6,6 +6,7 @@ import { ManageBillingButton } from "@/components/pricing/manage-billing-button"
 import { FAQ } from "@/components/pricing/faq";
 import { getSubscriptionAccess } from "@/lib/subscription";
 import { createClient } from "@/lib/supabase/server";
+import { isStripeBillingConfigured } from "@/lib/stripe-plans";
 
 export const metadata: Metadata = {
   title: "Pricing",
@@ -79,6 +80,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
   const { data: { user } } = supabase ? await supabase.auth.getUser() : { data: { user: null } };
   const access = user && supabase ? await getSubscriptionAccess(supabase, user.id, user.email) : null;
   const active = Boolean(access?.ok && access.source === "subscription");
+  const checkoutReady = isStripeBillingConfigured();
   const { data: billingProfile } = user && supabase
     ? await supabase.from("profiles").select("subscription_status, stripe_customer_id, trial_ends_at").eq("id", user.id).maybeSingle()
     : { data: null };
@@ -94,8 +96,8 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
       <header className="sticky top-0 z-20 border-b border-gray-200 bg-white">
         <div className="mx-auto flex h-16 max-w-[1140px] items-center justify-between px-6">
           <Link href="/" className="inline-flex items-center" aria-label="GrindsAI home"><BrandLogo height={36} /></Link>
-          <Link href={user ? "/chat" : "/login?next=/pricing"} className="inline-flex h-10 items-center rounded-lg px-4 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900">
-            {user ? "Back to app" : "Sign in"}
+          <Link href={user ? access?.ok ? "/chat" : "/account" : "/login?next=/pricing"} className="inline-flex h-11 items-center rounded-lg px-4 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900">
+            {user ? access?.ok ? "My subjects" : "My account" : "Sign in"}
           </Link>
         </div>
       </header>
@@ -104,12 +106,13 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
         <div className="mx-auto flex max-w-[1140px] flex-col items-center">
           <div className="animate-fade-up max-w-[600px] text-center">
             <div className="mb-3 font-mono text-xs font-semibold uppercase tracking-[0.08em] text-emerald-700">Pricing</div>
-            <h1 className="font-heading m-0 text-[clamp(32px,5vw,48px)] font-semibold leading-[1.05] tracking-[-0.03em]">Less than 30 minutes of a real grind.</h1>
-            <p className="mt-[18px] text-[17px] leading-relaxed text-gray-500">One real grinds session costs <span className="font-medium text-gray-700">€40-50</span>. This is your tutor for the whole year.</p>
+            <h1 className="font-heading m-0 text-4xl font-semibold leading-tight">Plans for your subjects</h1>
+            <p className="mb-6 mt-3 text-base leading-relaxed text-gray-600">Every plan includes Tutor, Topic Check, Exam Questions and Progress &amp; Results.</p>
           </div>
 
-          <BillingNotice required={required} checkout={checkout} billing={billing} active={active} canManage={canManage} trialEndsAt={trialEndsAt} trialExpired={trialExpired} />
-          <div className="animate-fade-up-2 mt-10 w-full"><PricingOptions /></div>
+          <BillingNotice required={required && checkoutReady} checkout={checkout} billing={billing && (checkoutReady || canManage)} active={active} canManage={canManage} trialEndsAt={trialEndsAt} trialExpired={trialExpired} />
+          {user && !checkoutReady && !access?.ok && <p role="status" className="max-w-xl rounded-lg border border-cyan-200 bg-cyan-50 px-5 py-4 text-center text-sm text-cyan-950">Your account is ready. Study tools require an active plan, and new subscriptions are not open yet. You can still manage your account.</p>}
+          <div className="animate-fade-up-2 mt-10 w-full"><PricingOptions action={!user ? "signup" : checkoutReady && !active ? "checkout" : "unavailable"} /></div>
           <Comparison />
           <FAQ />
         </div>

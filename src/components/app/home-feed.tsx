@@ -286,13 +286,12 @@ function SubjectCard({
       </div>
       <p className="m-0 mt-4 text-[13.5px] leading-relaxed text-gray-500">{summary}</p>
       <div className="mt-auto flex items-center justify-between border-t border-gray-100 pt-3.5 dark:border-slate-700">
-        <span className="subject-context-label text-[12.5px] font-medium">View subject</span>
         <button
           type="button"
           onClick={onView}
-          className="rounded-lg bg-slate-900 px-3 py-1.5 text-[13px] font-semibold text-white transition-colors hover:bg-slate-700 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
+          className="min-h-11 rounded-lg bg-slate-900 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-slate-700 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
         >
-          Open
+          Open {subject.name}
         </button>
       </div>
     </article>

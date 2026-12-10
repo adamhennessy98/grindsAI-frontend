@@ -51,7 +51,7 @@ export function LandingNav() {
             href="/signup"
             className="inline-flex min-h-11 items-center rounded-lg bg-cyan-600 px-3 sm:px-4 text-sm font-medium text-white shadow-[0_14px_28px_-22px_rgba(8,145,178,.7)] transition-colors hover:bg-cyan-700"
           >
-            Get started
+            Sign up
           </Link>
         </div>
       </div>

@@ -49,7 +49,7 @@ Register `https://www.grindsai.com/api/webhooks/stripe` as the webhook endpoint 
 
 Enable Stripe's customer portal for the cancellation/billing controls you intend to offer. In a test deployment, verify purchase, cancellation, profile subscription status updates, return to the app, and access removal after the subscription ends. Confirm founder exceptions still work.
 
-Only enable `BILLING_ENFORCEMENT=true` once checkout, webhook, portal and the admin key work. Remove an old `CHAT_REQUIRES_SUBSCRIPTION=true` setting if it conflicts with your rollout plan. Public plan buttons no longer depend on invite-only mode, but payment still needs real configuration.
+Keep `BILLING_ENFORCEMENT=true` for a gated launch (also the default when unset). An existing explicit `false` leaves study access open unless the legacy `CHAT_REQUIRES_SUBSCRIPTION=true` is set. Before opening sales, verify checkout, webhook, portal and the admin key; registration alone does not grant study access.
 
 Official reference: [Stripe subscription webhooks](https://docs.stripe.com/billing/subscriptions/webhooks).
 

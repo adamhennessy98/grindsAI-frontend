@@ -1,4 +1,5 @@
 import { CheckIcon } from "@/components/icons";
+import Link from "next/link";
 import { SubscribeButton } from "@/components/pricing/subscribe-button";
 import { BILLING_PLAN_LIST } from "@/lib/billing-plans";
 import { SectionHeader } from "./how-it-works";
@@ -22,7 +23,7 @@ const tones = {
   violet: { border: "border-violet-200 border-t-violet-500", tick: "text-violet-600", badge: "border-violet-200 bg-violet-50 text-violet-800" },
 } as const;
 
-export function PricingOptions() {
+export function PricingOptions({ action = "signup" }: { action?: "signup" | "checkout" | "unavailable" }) {
   return (
     <div className="grid w-full gap-4 lg:grid-cols-3 lg:items-stretch">
       {BILLING_PLAN_LIST.map((plan) => {
@@ -36,7 +37,8 @@ export function PricingOptions() {
             </div>
             <div className="mt-5 flex items-baseline gap-1.5"><span className="text-[42px] font-semibold tracking-[-0.04em] text-gray-950">{plan.priceLabel}</span><span className="text-[14px] text-gray-500">/ month</span></div>
             <p className="m-0 mt-2 min-h-[64px] text-[13.5px] leading-relaxed text-gray-600">{plan.detail}</p>
-            <SubscribeButton planId={plan.id} label={plan.cta} />
+            {action === "checkout" ? <SubscribeButton planId={plan.id} label={plan.cta} /> :
+              action === "signup" ? <Link href="/signup" className="mt-5 flex min-h-12 items-center justify-center rounded-lg bg-cyan-700 px-4 font-semibold text-white hover:bg-cyan-800">Create an account</Link> : null}
             <ul className="m-0 mt-6 list-none space-y-2.5 p-0">
               {sharedFeatures.map((feature) => <li key={feature} className="flex items-start gap-2.5 text-[13.5px] leading-relaxed text-gray-700"><span className={`mt-0.5 shrink-0 ${tone.tick}`}><CheckIcon size={16} /></span>{feature}</li>)}
             </ul>

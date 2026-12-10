@@ -30,7 +30,9 @@ function isDeveloperBypass(email: string | null | undefined) {
 }
 
 export function isBillingEnforced() {
-  return process.env.BILLING_ENFORCEMENT === "true" || process.env.CHAT_REQUIRES_SUBSCRIPTION === "true";
+  if (process.env.CHAT_REQUIRES_SUBSCRIPTION === "true") return true;
+  // Missing billing configuration must not unlock the study tools.
+  return process.env.BILLING_ENFORCEMENT !== "false";
 }
 
 function subjectCount(value: unknown) {
