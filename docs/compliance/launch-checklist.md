@@ -59,6 +59,7 @@ In the production Supabase Auth settings:
 
 - Set the Site URL to the canonical production domain.
 - Allow the intended `/auth/callback` redirect URL for that domain. Add only the explicit development/preview redirects you need; keep production redirects narrow.
+- For local password-reset testing, explicitly allow `http://localhost:3000/auth/callback` and, if testing from another device on the local network, that device-facing origin's exact `/auth/callback` URL. Otherwise Supabase falls back to the Site URL and the reset email can open the homepage instead of the password form. Do not use wildcard LAN redirects.
 - Verify email sign-up and confirmation settings, production SMTP, sender domain and templates.
 - Check sign-up confirmation and reset-password emails with a fresh disposable account in the browser/device flow students will use.
 - If using Google, verify the provider is configured and set `NEXT_PUBLIC_ENABLE_GOOGLE_AUTH=true`; otherwise keep the button off.

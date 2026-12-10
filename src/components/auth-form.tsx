@@ -74,7 +74,7 @@ export function AuthForm({ initialMode, authError }: { initialMode: Mode; authEr
     router.refresh();
   };
 
-  const [mode, setMode] = useState<Mode>(initialMode);
+  const mode = initialMode;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -85,6 +85,7 @@ export function AuthForm({ initialMode, authError }: { initialMode: Mode; authEr
   const [info, setInfo] = useState("");
 
   const bannerError = authError === "config" ? "Server auth is not configured yet." : authError === "auth" ? "Something went wrong signing you in." : authError ? "Sign-in failed." : "";
+  const signupFollowUp = "If this is a new account, check your inbox (including spam) for a confirmation link. If an account already exists with that email, sign in or reset its password instead.";
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -129,7 +130,7 @@ export function AuthForm({ initialMode, authError }: { initialMode: Mode; authEr
         if (signErr) {
           // Keep signup responses non-enumerable: an existing account must not
           // produce a different student-facing result from a new email address.
-          setInfo("If this email can be used to create an account, check your inbox for a confirmation link.");
+          setInfo(signupFollowUp);
           return;
         }
         if (data.session) {
@@ -145,7 +146,7 @@ export function AuthForm({ initialMode, authError }: { initialMode: Mode; authEr
           await goAfterAuth();
           return;
         }
-        router.push("/thanks?for=signup");
+        setInfo(signupFollowUp);
         return;
       }
 
@@ -155,6 +156,8 @@ export function AuthForm({ initialMode, authError }: { initialMode: Mode; authEr
         return;
       }
       await goAfterAuth();
+    } catch {
+      setError(mode === "signup" ? "We could not create your account. Please try again in a moment." : "We could not sign you in. Please try again in a moment.");
     } finally {
       setLoading(false);
     }
@@ -213,9 +216,11 @@ export function AuthForm({ initialMode, authError }: { initialMode: Mode; authEr
           </div>
         )}
 
+
         {info && (
           <div className="mb-4 text-[13px] text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-2 rounded-lg">
             {info}
+            {mode === "signup" && <div className="mt-2 flex gap-4"><Link href={`/login?next=${encodeURIComponent(nextPath)}`} className="font-semibold underline">Sign in</Link><Link href="/reset-password" className="font-semibold underline">Reset password</Link></div>}
           </div>
         )}
 
@@ -239,7 +244,7 @@ export function AuthForm({ initialMode, authError }: { initialMode: Mode; authEr
           </>
         )}
 
-        <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3">
+        <form onSubmit={(e) => void submit(e)} aria-busy={loading} className="flex flex-col gap-3">
           {mode === "signup" && (
             <Field label="Name">
               <input
@@ -284,7 +289,7 @@ export function AuthForm({ initialMode, authError }: { initialMode: Mode; authEr
                 type="button"
                 onClick={() => setShowPwd((s) => !s)}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 p-1.5 hover:text-gray-600"
-                aria-label="Toggle password visibility"
+                aria-label={showPwd ? "Hide password" : "Show password"}
               >
                 <EyeIcon size={16} />
               </button>
@@ -339,18 +344,11 @@ export function AuthForm({ initialMode, authError }: { initialMode: Mode; authEr
 
         <p className="mt-5 mb-0 text-[13.5px] text-gray-500 text-center">
           {mode === "signup" ? "Already have an account?" : "New to GrindsAI?"}{" "}
-          <button
-            type="button"
-            onClick={() => {
-              setMode(mode === "signup" ? "login" : "signup");
-              setError("");
-              setInfo("");
-            }}
-            className="text-emerald-700 font-medium hover:underline"
-          >
+          <Link href={`${mode === "signup" ? "/login" : "/signup"}?next=${encodeURIComponent(nextPath)}`} className="text-emerald-700 font-medium hover:underline">
             {mode === "signup" ? "Sign in" : "Create one"}
-          </button>
+          </Link>
         </p>
+        <noscript><p className="mt-4 text-sm text-red-700">JavaScript is required to sign in. Please enable it and reload this page.</p></noscript>
       </div>
 
       <p className="mt-6 text-xs text-gray-400 text-center max-w-[360px]">
