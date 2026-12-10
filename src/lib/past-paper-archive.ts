@@ -1,4 +1,5 @@
 import { readdir, readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { getSubjectTopics } from "@/lib/constants";
 
@@ -14,10 +15,7 @@ type RecordItem = {
   secondaryTopics: string[];
   visualAssets: string[];
   hasVisual: boolean;
-  questionText: string;
-  markingSchemeText: string;
-  tutorQuestionText: string;
-  tutorMarkingSchemeText: string;
+  questionFingerprint: string;
 };
 
 export type PastPaperArchiveQuestion = Pick<RecordItem, "id" | "year" | "questionNumber" | "topic" | "hasVisual"> & { topicId: string };
@@ -144,55 +142,60 @@ function locationFor(filePath: string): Pick<RecordItem, "level" | "collection">
   return level && collection ? { level, collection } : null;
 }
 
+async function readQuestionParts(filePath: string) {
+  const raw = await readFile(filePath, "utf8");
+  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+  if (!match) return null;
+  const [, frontmatter, body] = match;
+  const question = sectionBefore(sectionBefore(body, "Marking Scheme"), "Source References");
+  const scheme = sectionBefore(sectionAfter(body, "Marking Scheme"), "Source References");
+  const fallback = list(frontmatter, "visual_assets");
+  const isScheme = (asset: string) => asset.replace(/\\/g, "/").includes("/marking_schemes/");
+  const inlineQuestion = imageReferences(question);
+  const inlineScheme = imageReferences(scheme);
+  const questionAssets = inlineQuestion.length ? inlineQuestion : fallback.filter(asset => !isScheme(asset));
+  const schemeAssets = inlineScheme.length ? inlineScheme : fallback.filter(isScheme);
+  return { frontmatter, question, scheme, questionAssets, schemeAssets };
+}
+
+async function indexQuestion(root: string, filePath: string): Promise<RecordItem | null> {
+  const location = locationFor(filePath);
+  if (!location) return null;
+  const parts = await readQuestionParts(filePath);
+  if (!parts) return null;
+  const { frontmatter, question, questionAssets, schemeAssets } = parts;
+  const year = Number(scalar(frontmatter, "year"));
+  const questionNumber = Number(scalar(frontmatter, "question_number"));
+  const topic = scalar(frontmatter, "topic");
+  if (!Number.isFinite(year) || !Number.isFinite(questionNumber) || !topic) return null;
+  const text = tutorText(question);
+  if (isArchiveInstructionOnly(question) && (text || !questionAssets.length)) return null;
+  const visualAssets = [...questionAssets, ...schemeAssets];
+  return {
+    id: encodeId(root, filePath), filePath, ...location, year, questionNumber, topic,
+    secondaryTopics: list(frontmatter, "secondary_topics"), visualAssets,
+    hasVisual: visualAssets.length > 0,
+    questionFingerprint: createHash("sha256").update(text.replace(/\s+/g, " ")).digest("hex"),
+  };
+}
+
 async function loadArchive(subjectId: string) {
   const root = archiveRoot(subjectId);
   if (!root) return [];
   const files = await listMarkdownFiles(root);
-  const records = await Promise.all(files.map(async (filePath) => {
-    const location = locationFor(filePath);
-    if (!location) return null;
-    const raw = await readFile(filePath, "utf8");
-    const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
-    if (!match) return null;
-    const frontmatter = match[1];
-    const year = Number(scalar(frontmatter, "year"));
-    const questionNumber = Number(scalar(frontmatter, "question_number"));
-    const topic = scalar(frontmatter, "topic");
-    if (!Number.isFinite(year) || !Number.isFinite(questionNumber) || !topic) return null;
-    const id = encodeId(root, filePath);
-    const cursor = { value: 0 };
-    const body = match[2];
-    let questionBody = sectionBefore(sectionBefore(body, "Marking Scheme"), "Source References");
-    let schemeBody = sectionBefore(sectionAfter(body, "Marking Scheme"), "Source References");
-    const fallbackAssets = list(frontmatter, "visual_assets");
-    const hasQuestionScan = imageReferences(questionBody).length > 0 || fallbackAssets.some((asset) => !asset.replace(/\\/g, "/").includes("/marking_schemes/"));
-    if (isArchiveInstructionOnly(questionBody) && (tutorText(questionBody) || !hasQuestionScan)) return null;
-    // Some preprocessors record scans only in frontmatter, not in the Markdown.
-    if (!imageReferences(questionBody).length) {
-      questionBody += fallbackAssets.filter((asset) => !asset.replace(/\\/g, "/").includes("/marking_schemes/"))
-        .map((asset) => `\n\n![Scanned exam page](${asset})`).join("");
-    }
-    if (!imageReferences(schemeBody).length) {
-      schemeBody += fallbackAssets.filter((asset) => asset.replace(/\\/g, "/").includes("/marking_schemes/"))
-        .map((asset) => `\n\n![Scanned marking scheme](${asset})`).join("");
-    }
-    const visualAssets = [...imageReferences(questionBody), ...imageReferences(schemeBody)];
-    return {
-      id, filePath, ...location, year, questionNumber, topic,
-      secondaryTopics: list(frontmatter, "secondary_topics"), visualAssets,
-      hasVisual: visualAssets.length > 0,
-      questionText: cleanMarkdown(questionBody, subjectId, id, cursor),
-      markingSchemeText: cleanMarkdown(schemeBody, subjectId, id, cursor),
-      tutorQuestionText: tutorText(sectionBefore(sectionBefore(body, "Marking Scheme"), "Source References")),
-      tutorMarkingSchemeText: tutorText(sectionBefore(sectionAfter(body, "Marking Scheme"), "Source References")),
-    } satisfies RecordItem;
-  }));
+  const records: RecordItem[] = [];
+  // Read bodies to filter and deduplicate, but never cache the rendered papers.
+  const batchSize = 24;
+  for (let i = 0; i < files.length; i += batchSize) {
+    const batch = await Promise.all(files.slice(i, i + batchSize).map(file => indexQuestion(root, file)));
+    for (const record of batch) if (record) records.push(record);
+  }
   const unique = new Map<string, RecordItem>();
   const rank = { topic_specific: 0, mixed: 1, unclassified: 2 };
-  for (const record of records.filter((item): item is RecordItem => Boolean(item)).sort((a, b) => rank[a.collection] - rank[b.collection])) {
+  for (const record of records.sort((a, b) => rank[a.collection] - rank[b.collection])) {
     // The same preprocessed source often exists in classified and unclassified folders.
     const sourceName = path.basename(record.filePath).replace(/_q\d+_.+\.md$/, "");
-    const key = `${record.level}:${sourceName}:${record.questionNumber}:${record.tutorQuestionText.replace(/\s+/g, " ")}`;
+    const key = `${record.level}:${sourceName}:${record.questionNumber}:${record.questionFingerprint}`;
     const existing = unique.get(key);
     if (!existing) unique.set(key, record);
     else if (record.collection === "topic_specific" && existing.collection === "topic_specific") {
@@ -251,13 +254,21 @@ export async function getPastPaperArchiveByTopic(input: { subjectId: string; lev
 
 export async function getPastPaperArchiveDetail(input: { subjectId: string; id: string }): Promise<PastPaperArchiveDetail | null> {
   const record = (await getArchive(input.subjectId)).find((item) => item.id === input.id);
-  return record ? {
+  if (!record) return null;
+  const parts = await readQuestionParts(record.filePath);
+  if (!parts) return null;
+  const cursor = { value: 0 };
+  const display = (body: string, assets: string[]) => cleanMarkdown(
+    assets.length ? assets.map(asset => `![Scanned exam page](${asset})`).join("\n\n") : body,
+    input.subjectId, record.id, cursor,
+  );
+  return {
     ...summary(input.subjectId, record),
-    questionText: record.questionText,
-    markingSchemeText: record.markingSchemeText,
-    tutorQuestionText: record.tutorQuestionText,
-    tutorMarkingSchemeText: record.tutorMarkingSchemeText,
-  } : null;
+    questionText: display(parts.question, parts.questionAssets),
+    markingSchemeText: display(parts.scheme, parts.schemeAssets),
+    tutorQuestionText: tutorText(parts.question),
+    tutorMarkingSchemeText: tutorText(parts.scheme),
+  };
 }
 
 export async function getPastPaperArchiveAsset(input: { subjectId: string; id: string; assetIndex: number }): Promise<{ url: string } | { bytes: Buffer; contentType: string } | null> {
