@@ -49,16 +49,17 @@ export function AppTopBar({ screen, activeSubjectId, userInitials, onBack, onHom
             <span className="pl-0.5 text-[11px] text-gray-400">Leaving Cert study workspace</span>
           </button>
         ) : (
-          <button type="button" onClick={onBack} aria-label="Go back" className="flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 transition-colors hover:border-gray-400 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800">
+          <button type="button" onClick={onBack} aria-label="Go back" title="Go back" className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 transition-colors hover:border-gray-400 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m15 6-6 6 6 6" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </button>
         )}
         {!isHome && <div className="min-w-0 flex-1"><div className="truncate font-heading text-[16.5px] font-semibold text-gray-900 dark:text-white">{title}</div><div className="subject-context-label truncate text-xs">{subtitle}</div></div>}
         {isHome && <div className="flex-1" />}
+        {!isHome && <button type="button" onClick={onHome} className="hidden min-h-11 rounded-lg px-3 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-slate-200 dark:hover:bg-slate-800 sm:inline-flex sm:items-center">My subjects</button>}
         <button type="button" onClick={toggleTheme} aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"} title={darkMode ? "Switch to light mode" : "Switch to dark mode"} className="flex h-10 items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 text-[12.5px] font-semibold text-gray-700 transition-colors hover:border-gray-400 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800">
           {darkMode ? <SunIcon size={15} /> : <MoonIcon size={15} />}<span className="max-[359px]:sr-only">{darkMode ? "Light" : "Dark"}</span>
         </button>
-        <button type="button" onClick={onOpenSettings} title="Account, study profile and data" className="flex h-10 w-10 items-center justify-center rounded-lg border border-cyan-200 bg-cyan-50 text-[13px] font-semibold text-cyan-900 transition-colors hover:border-cyan-400 hover:bg-cyan-100 dark:border-cyan-900 dark:bg-cyan-950 dark:text-cyan-100 dark:hover:bg-cyan-900">{userInitials}</button>
+        <button type="button" onClick={onOpenSettings} aria-label="Open account settings" title="Account, study profile and data" className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-cyan-200 bg-cyan-50 text-[13px] font-semibold text-cyan-900 transition-colors hover:border-cyan-400 hover:bg-cyan-100 dark:border-cyan-900 dark:bg-cyan-950 dark:text-cyan-100 dark:hover:bg-cyan-900">{userInitials}</button>
       </div>
     </header>
   );
