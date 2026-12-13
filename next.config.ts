@@ -33,7 +33,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/*archive": ["./docs/processed/*/output_question_chunks/**/*.md"],
   },
-  ...(process.env.PAST_PAPER_ASSET_BASE_URL ? {
+  ...(process.env.PAST_PAPER_ASSET_BASE_URL || process.env.PAST_PAPER_ASSET_BUCKET ? {
     outputFileTracingExcludes: { "/api/*archive": ["./docs/processed/*/image_assets/**/*"] },
   } : {}),
   async headers() {

@@ -2,6 +2,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { getSubjectTopics } from "@/lib/constants";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 type Collection = "mixed" | "topic_specific" | "unclassified";
 type RecordItem = {
@@ -278,6 +279,17 @@ export async function getPastPaperArchiveAsset(input: { subjectId: string; id: s
   if (!root || !record || !reference) return null;
   const filePath = path.resolve(path.dirname(record.filePath), reference);
   if (!filePath.startsWith(`${root}${path.sep}`)) return null;
+  const privateBucket = process.env.PAST_PAPER_ASSET_BUCKET?.trim();
+  if (privateBucket) {
+    const relativePath = path.relative(root, filePath).split(path.sep).join("/").replace(/\.png$/i, ".webp");
+    const objectPath = `${input.subjectId}/${relativePath}`;
+    const { data, error } = await createAdminClient().storage.from(privateBucket).createSignedUrl(objectPath, 300);
+    if (error || !data?.signedUrl) {
+      console.error("[past-paper-archive] could not sign scan", { subjectId: input.subjectId, objectPath, error: error?.message });
+      return null;
+    }
+    return { url: data.signedUrl };
+  }
   const assetBase = process.env.PAST_PAPER_ASSET_BASE_URL?.trim();
   if (assetBase) {
     const base = new URL(assetBase.endsWith("/") ? assetBase : `${assetBase}/`);
