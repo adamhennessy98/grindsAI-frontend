@@ -3,7 +3,9 @@ import { beforeAll, afterEach, describe, expect, it, vi } from "vitest";
 import { getPastPaperArchiveAsset, getPastPaperArchiveByTopic, getPastPaperArchiveDetail, isArchiveInstructionOnly } from "./past-paper-archive";
 
 const fs = vi.hoisted(() => ({ readdir: vi.fn(), readFile: vi.fn() }));
+const sign = vi.hoisted(() => vi.fn());
 vi.mock("node:fs/promises", () => fs);
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ storage: { from: () => ({ createSignedUrl: sign }) } }) }));
 const source = "biology_higher_2025_paper_1";
 const classified = path.join("higher", "topic_specific", `${source}_q001_plant_biology.md`);
 const duplicate = path.join("higher", "unclassified", `${source}_q001_unclassified.md`);
@@ -50,9 +52,17 @@ describe("archive release content", () => {
     expect(fs.readFile).toHaveBeenLastCalledWith(expect.stringContaining(path.join("image_assets", "exam_papers", "higher", "page003.png")));
   });
   it("can serve uploaded production scans without reading local image files", async () => {
+    vi.stubEnv("PAST_PAPER_ASSET_BUCKET", "");
     vi.stubEnv("PAST_PAPER_ASSET_BASE_URL", "https://storage.example/exam-archive");
     const asset = await getPastPaperArchiveAsset({ subjectId: "biology", id: Buffer.from(scan).toString("base64url"), assetIndex: 0 });
     expect(asset).toEqual({ url: "https://storage.example/exam-archive/biology/exam_papers/higher/page003.png" });
+  });
+  it("signs a compressed scan in a private bucket", async () => {
+    vi.stubEnv("PAST_PAPER_ASSET_BUCKET", "exam-archive");
+    sign.mockResolvedValueOnce({ data: { signedUrl: "https://storage.example/signed/page003.webp?token=short-lived" }, error: null });
+    const asset = await getPastPaperArchiveAsset({ subjectId: "biology", id: Buffer.from(scan).toString("base64url"), assetIndex: 0 });
+    expect(sign).toHaveBeenCalledWith("biology/exam_papers/higher/page003.webp", 300);
+    expect(asset).toEqual({ url: "https://storage.example/signed/page003.webp?token=short-lived" });
   });
   it("returns no asset for an invalid question ID", async () => {
     expect(await getPastPaperArchiveAsset({ subjectId: "biology", id: "invalid", assetIndex: 0 })).toBeNull();

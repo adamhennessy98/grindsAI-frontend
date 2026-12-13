@@ -19,7 +19,7 @@ In the deployment host's environment settings, check:
 
 - `NEXT_PUBLIC_SITE_URL=https://www.grindsai.com` (or the final canonical domain you actually use).
 - `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`: the production project's values.
-- `SUPABASE_SERVICE_ROLE_KEY`: the same project's server-only service-role key. This enables account deletion and Stripe profile updates. Never prefix it with `NEXT_PUBLIC_`, commit it, or paste it into a chat.
+- `SUPABASE_SECRET_KEY`: the same project's server-only secret key (or `SUPABASE_SERVICE_ROLE_KEY` on legacy projects). This enables account deletion and Stripe profile updates. Never prefix it with `NEXT_PUBLIC_`, commit it, or paste it into a chat.
 - `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL`: configured and funded for the production environment.
 - `BILLING_PRIVILEGED_EMAILS`: comma-separated founder emails that should have free access in production. The hardcoded local developer exceptions do not apply in production.
 - Optional `OPENAI_API_KEY` / `RAG_VECTOR_ENABLED`: only if you are using vector retrieval.
@@ -68,6 +68,20 @@ After confirmation, verify the Terms acceptance rows exist for the new account. 
 Official reference: [Supabase auth redirects](https://supabase.com/docs/guides/auth/redirect-urls).
 
 ## 5. Publish archive scans and verify deployed images
+
+For a paywalled archive, use a **private** Supabase Storage bucket named `exam-archive` (or set `PAST_PAPER_ASSET_BUCKET` to another private bucket). The archive route checks the student's access, then redirects to a five-minute signed URL. Set `SUPABASE_SECRET_KEY` on the server only. Do not set `PAST_PAPER_ASSET_BASE_URL` for this path.
+
+The originals remain in `docs/processed`. To resize and upload 850px-wide WebP copies without editing those originals:
+
+```text
+node scripts/upload-archive-scans.mjs --subject=maths --limit=10
+node scripts/upload-archive-scans.mjs --subject=maths --limit=10 --upload
+node scripts/upload-archive-scans.mjs --all --upload
+```
+
+The first command is a local dry run. The second uploads a pilot set; check a Maths exam page and marking scheme in the deployed app before running the full upload. The uploader requires `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY`, and `PAST_PAPER_ASSET_BUCKET` in the shell or `.env.local`, verifies that the bucket is private, and skips existing objects so it can be resumed. The full collection of 18,200 compressed scans measured about 0.81 GB; check the project's storage allowance before uploading again. After upload, set `PAST_PAPER_ASSET_BUCKET` and `SUPABASE_SECRET_KEY` in the deployment host and redeploy. Verify scanned pages for several subjects and years, including pages with small notation and diagrams.
+
+The legacy public-bucket setup below remains available only if publication rights and public access are explicitly intended.
 
 Local images work from `docs/processed/<subject-folder>/image_assets`. A deployment must either include these assets or serve them from external storage. The code now supports `PAST_PAPER_ASSET_BASE_URL` and explicitly traces archive Markdown into the server functions.
 
