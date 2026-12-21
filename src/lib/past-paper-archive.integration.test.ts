@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getPastPaperArchiveAsset, getPastPaperArchiveByTopic, getPastPaperArchiveDetail } from "./past-paper-archive";
 
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
+
 afterEach(() => vi.unstubAllEnvs());
 
 describe("packaged past papers", () => {
@@ -10,6 +12,7 @@ describe("packaged past papers", () => {
   }, 30_000);
 
   it("loads a real Maths question and its scanned page on demand", async () => {
+    vi.stubEnv("PAST_PAPER_ASSET_BUCKET", "");
     vi.stubEnv("PAST_PAPER_ASSET_BASE_URL", "");
     const years = await getPastPaperArchiveByTopic({ subjectId: "maths", level: "HL", topicId: "general" });
     const question = years.flatMap(year => year.questions).find(item => item.hasVisual);
