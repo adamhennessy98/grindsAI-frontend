@@ -46,6 +46,10 @@ export async function GET(request: Request) {
 
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
+      // Recovery must remain usable even when the account owes a policy review.
+      if (next === "/update-password") {
+        return NextResponse.redirect(new URL(next, getSiteUrl(origin)));
+      }
       const { data: hasAccepted, error: acceptanceStatusError } = await supabase.rpc("has_current_legal_acceptance");
       if (!hasAccepted && !isLegalMigrationMissingInDevelopment(acceptanceStatusError)) {
         const confirmUrl = new URL("/consent/confirm", getSiteUrl(origin));
