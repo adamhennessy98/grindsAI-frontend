@@ -220,7 +220,7 @@ export function AuthForm({ initialMode, authError }: { initialMode: Mode; authEr
         {info && (
           <div className="mb-4 text-[13px] text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-2 rounded-lg">
             {info}
-            {mode === "signup" && <div className="mt-2 flex gap-4"><Link href={`/login?next=${encodeURIComponent(nextPath)}`} className="font-semibold underline">Sign in</Link><Link href="/reset-password" className="font-semibold underline">Reset password</Link></div>}
+            {mode === "signup" && <div className="mt-2 flex gap-4"><a href={`/login?next=${encodeURIComponent(nextPath)}`} className="font-semibold underline">Sign in</a><Link href="/reset-password" className="font-semibold underline">Reset password</Link></div>}
           </div>
         )}
 
@@ -344,9 +344,9 @@ export function AuthForm({ initialMode, authError }: { initialMode: Mode; authEr
 
         <p className="mt-5 mb-0 text-[13.5px] text-gray-500 text-center">
           {mode === "signup" ? "Already have an account?" : "New to GrindsAI?"}{" "}
-          <Link href={`${mode === "signup" ? "/login" : "/signup"}?next=${encodeURIComponent(nextPath)}`} className="text-emerald-700 font-medium hover:underline">
+          <a href={`${mode === "signup" ? "/login" : "/signup"}?next=${encodeURIComponent(nextPath)}`} className="text-emerald-700 font-medium hover:underline">
             {mode === "signup" ? "Sign in" : "Create one"}
-          </Link>
+          </a>
         </p>
         <noscript><p className="mt-4 text-sm text-red-700">JavaScript is required to sign in. Please enable it and reload this page.</p></noscript>
       </div>

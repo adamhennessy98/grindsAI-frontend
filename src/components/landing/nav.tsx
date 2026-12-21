@@ -41,12 +41,12 @@ export function LandingNav() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <Link
+          <a
             href="/login"
             className="inline-flex items-center justify-center min-h-11 px-2 sm:px-4 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-cyan-600 transition-colors"
           >
             Sign in
-          </Link>
+          </a>
           <Link
             href="/signup"
             className="inline-flex min-h-11 items-center rounded-lg bg-cyan-600 px-3 sm:px-4 text-sm font-medium text-white shadow-[0_14px_28px_-22px_rgba(8,145,178,.7)] transition-colors hover:bg-cyan-700"
